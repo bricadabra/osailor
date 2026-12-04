@@ -63,7 +63,8 @@ try {
   await page.click('#home a[href="#"]');
   await page.waitForSelector("#home a.btn");
 
-  await page.click("#home a.btn");
+  // The race these steps were written for: open from the start, open sea ahead.
+  await page.click('#home a.btn[href="#saint-malo-pointe-a-pitre"]');
   await page.waitForSelector("#startCard:not([hidden])", { timeout: 15000 });
   ok("start card");
   await shot("1-start");
