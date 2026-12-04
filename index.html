@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <!-- viewport-fit=cover: the dock reaches the bottom edge of a phone and pads
+       itself with the safe area instead. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>osailor — course au large en temps réel sur météo historique</title>
+  <meta name="description" content="Jeu de course au large dans le navigateur. Chaque course rejoue la météo réelle d'une date passée, la même pour tous ; une journée en mer dure une journée. Gratuit, sans compte.">
+  <meta name="keywords" content="course au large, jeu de voile, voile, régate virtuelle, routage météo, polaire, transat, temps réel, ERA5, offshore sailing, sailing game">
+  <meta name="author" content="Bricadabra">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://bricadabra.github.io/osailor/">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1c2029">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="osailor">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:locale:alternate" content="en_GB">
+  <meta property="og:url" content="https://bricadabra.github.io/osailor/">
+  <meta property="og:title" content="osailor — course au large en temps réel sur météo historique">
+  <meta property="og:description" content="Chaque course rejoue la météo réelle d'une date passée, la même pour tous. Un bateau, un cap, une voile. Gratuit, sans compte.">
+  <meta property="og:image" content="https://bricadabra.github.io/osailor/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="osailor : plan d'un trimaran et titre du jeu">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "osailor",
+    "url": "https://bricadabra.github.io/osailor/",
+    "description": "Jeu de course au large en temps réel. Chaque course rejoue la météo réelle d'une date passée, la même pour tous.",
+    "image": "https://bricadabra.github.io/osailor/og.png",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Web",
+    "inLanguage": ["fr", "en"],
+    "isAccessibleForFree": true,
+    "license": "https://opensource.org/licenses/MIT",
+    "codeRepository": "https://github.com/bricadabra/osailor",
+    "publisher": { "@type": "Organization", "name": "Bricadabra", "url": "https://github.com/bricadabra" }
+  }
+  </script>
+</head>
+<!-- dvh, not vh: on a phone 100vh is the height with the address bar
+     retracted, which pushes the dock off screen. -->
+<body class="h-dvh overflow-hidden bg-shell">
+  <div class="relative h-full">
+
+    <!-- A wrapper: MapLibre sets position: relative on the map itself, unlayered,
+         which beats any utility class. -->
+    <div class="absolute inset-0"><div id="map" class="h-full w-full" role="region" data-i18n-label="map.label"></div></div>
+
+    <header class="absolute inset-x-0 top-0 z-30 flex items-center gap-2 border-b border-line bg-panel/95 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2.5 backdrop-blur">
+      <a href="https://github.com/bricadabra" class="shrink-0" data-i18n-title="link.org">
+        <img src="bricadabra.svg" alt="Bricadabra" width="24" height="24" class="size-6">
+      </a>
+      <h1 class="text-xl leading-none font-medium tracking-tight"><a href="#" class="no-underline" data-i18n-title="home.link">osailor</a></h1>
+
+      <div id="clock" class="ml-auto text-right leading-tight" hidden>
+        <p class="text-sm font-bold tnum" id="elapsed"></p>
+        <p class="text-xs text-soft tnum" id="toGo"></p>
+      </div>
+      <div id="headTools" class="ml-auto flex items-center gap-1 text-xs font-semibold">
+        <button class="lang-btn" id="friendsBtn" aria-haspopup="dialog" data-i18n="friends.open" hidden></button>
+        <button class="lang-btn" id="langBtn" data-i18n="lang.other" data-i18n-label="lang.switch"></button>
+        <button class="lang-btn" id="infosBtn" aria-haspopup="dialog" data-i18n="infos.open"></button>
+      </div>
+    </header>
+
+    <!-- Wind legend, always there: the field is always on the chart. -->
+    <div id="legend" class="absolute top-[calc(max(0.6rem,env(safe-area-inset-top))+3.4rem)] right-3 z-20 w-36 rounded-md bg-panel/90 px-2 py-1.5 text-[10px] text-soft">
+      <div id="fieldTabs" class="mb-1.5 grid grid-cols-2 gap-1" role="group" data-i18n-label="weather.field" hidden>
+        <button class="field-tab" id="fieldWind" aria-pressed="true" data-i18n="weather.wind"></button>
+        <button class="field-tab" id="fieldWaves" aria-pressed="false" data-i18n="weather.waves"></button>
+      </div>
+      <p class="mb-1 font-semibold" id="legendTitle" data-i18n="weather.legend"></p>
+      <div id="legendBar" class="h-2 rounded-sm"></div>
+      <div id="legendTicks" class="mt-0.5 flex justify-between tnum"><span>0</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span></div>
+    </div>
+
+    <p id="status" class="banner absolute top-[calc(max(0.6rem,env(safe-area-inset-top))+3.4rem)] left-3 z-20 max-w-[55%]" role="status" hidden></p>
+
+    <!-- The console. On a phone a dock across the bottom, within reach of the
+         thumb; from md a card in the corner. -->
+    <section id="dock" class="absolute inset-x-0 bottom-0 z-30 border-t border-line bg-panel px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:inset-x-auto md:bottom-4 md:left-4 md:w-[23rem] md:rounded-xl md:border" hidden>
+
+      <div id="preview" class="mb-2 rounded-lg bg-raised px-3 py-2" hidden>
+        <label for="previewRange" class="flex items-baseline justify-between gap-2 text-sm">
+          <span id="previewLabel" class="font-semibold tnum"></span>
+        </label>
+        <input type="range" id="previewRange" min="0" step="1" value="0" class="mt-1 w-full accent-primary">
+        <p id="previewLimit" class="text-xs text-faint"></p>
+      </div>
+
+      <dl id="stats" class="grid grid-cols-4 gap-1 text-center">
+        <div class="stat"><dt data-i18n="stat.hdg"></dt><dd id="sHdg">–</dd></div>
+        <div class="stat"><dt data-i18n="stat.twa"></dt><dd id="sTwa">–</dd></div>
+        <div class="stat"><dt data-i18n="stat.bsp"></dt><dd id="sBsp">–</dd></div>
+        <div class="stat"><dt data-i18n="stat.tws"></dt><dd id="sTws">–</dd></div>
+      </dl>
+
+      <div class="my-1 flex justify-center">
+        <svg id="compass" class="compass size-[min(60vw,14rem)] max-h-[32dvh]" role="slider" tabindex="0"
+             aria-valuemin="0" aria-valuemax="359" data-i18n-label="compass.label"></svg>
+      </div>
+
+      <!-- Shown while a new heading is chosen and not yet given. -->
+      <div id="pending" class="space-y-2" hidden>
+        <p id="pendingInfo" class="text-center text-sm tnum" aria-live="polite"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button class="btn" id="pCancel" data-i18n="compass.cancel"></button>
+          <button class="btn btn-primary" id="pGo" data-i18n="compass.validate"></button>
+        </div>
+      </div>
+
+      <!-- Editing the schedule on the chart: nothing is given until validated. -->
+      <div id="programBar" class="space-y-2" hidden>
+        <p id="programBarInfo" class="text-center text-sm" aria-live="polite"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button class="btn" id="progCancel" data-i18n="compass.cancel"></button>
+          <button class="btn btn-primary" id="progValidate" data-i18n="program.validate"></button>
+        </div>
+      </div>
+
+      <nav id="tools" class="grid grid-cols-3 gap-2 text-sm whitespace-nowrap">
+        <button class="btn" id="sailBtn" aria-haspopup="dialog"><span data-i18n="tool.sail"></span></button>
+        <button class="btn" id="programBtn" aria-haspopup="dialog"></button>
+        <button class="btn" id="previewBtn" aria-pressed="false" aria-controls="preview" data-i18n="tool.weather"></button>
+      </nav>
+    </section>
+
+    <!-- Before the start. -->
+    <section id="startCard" class="absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-xl border border-line bg-panel p-5 shadow-2xl" aria-labelledby="raceName" hidden>
+      <p class="text-xs font-semibold tracking-wide text-primary uppercase" data-i18n="start.kicker"></p>
+      <h2 id="raceName" class="mt-1 text-2xl font-semibold"></h2>
+      <ul class="mt-3 space-y-2 text-sm leading-relaxed text-soft">
+        <li id="startWindow"></li>
+        <li data-i18n="start.realtime"></li>
+        <li id="startPreview"></li>
+      </ul>
+      <label id="boatChoice" class="mt-4 flex flex-col gap-1 text-sm font-semibold" hidden><span data-i18n="start.boat"></span>
+        <select id="boatSel" class="rounded-lg border border-line bg-raised px-3 py-2 font-normal"></select>
+      </label>
+      <p id="startGear" class="mt-2 text-sm text-soft"></p>
+      <button class="btn btn-primary mt-4 w-full" id="startBtn" data-i18n="start.go"></button>
+    </section>
+
+    <!-- Home: the empty hash. A race is #<race id>. -->
+    <main id="home" class="absolute inset-0 z-20 overflow-y-auto bg-shell pt-[calc(max(0.6rem,env(safe-area-inset-top))+4.5rem)]" hidden></main>
+
+    <p id="loading" class="absolute inset-x-0 bottom-8 z-30 text-center text-sm text-soft" data-i18n="loading" role="status"></p>
+  </div>
+
+  <dialog id="overview" class="sheet" aria-labelledby="overviewTitle">
+    <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
+      <h2 id="overviewTitle" class="text-lg font-semibold" data-i18n="overview.title"></h2>
+      <button class="lang-btn text-base" data-close data-i18n-label="close">✕</button>
+    </div>
+    <div id="overviewBody" class="overflow-y-auto px-5 py-4"></div>
+  </dialog>
+
+  <dialog id="sails" class="sheet" aria-labelledby="sailsTitle">
+    <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
+      <h2 id="sailsTitle" class="text-lg font-semibold" data-i18n="sail.title"></h2>
+      <button class="lang-btn text-base" data-close data-i18n-label="close">✕</button>
+    </div>
+    <div class="px-5 py-4">
+      <ul id="sailList" class="space-y-2"></ul>
+      <p id="sailPenalty" class="mt-3 text-xs text-soft"></p>
+    </div>
+  </dialog>
+
+  <dialog id="program" class="sheet" aria-labelledby="programTitle">
+    <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
+      <h2 id="programTitle" class="text-lg font-semibold" data-i18n="program.title"></h2>
+      <button class="lang-btn text-base" data-close data-i18n-label="close">✕</button>
+    </div>
+    <div class="px-5 py-4">
+      <ol id="programList" class="space-y-2"></ol>
+      <button class="btn btn-primary mt-3 w-full" id="programAdd" data-i18n="program.add"></button>
+      <p id="programRule" class="mt-3 text-xs text-soft"></p>
+    </div>
+  </dialog>
+
+  <dialog id="friends" class="sheet" aria-labelledby="friendsTitle">
+    <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
+      <h2 id="friendsTitle" class="text-lg font-semibold" data-i18n="friends.title"></h2>
+      <button class="lang-btn text-base" data-close data-i18n-label="close">✕</button>
+    </div>
+    <div class="overflow-y-auto px-5 py-4">
+      <ul id="friendList" class="space-y-2"></ul>
+      <h3 class="mt-5 text-sm font-semibold" data-i18n="friends.shareTitle"></h3>
+      <p class="mt-1 text-xs text-soft" data-i18n="friends.shareHelp"></p>
+      <label class="mt-3 flex flex-col gap-1 text-xs text-soft"><span data-i18n="friends.name"></span>
+        <input id="shareName" class="rounded-lg border border-line bg-raised px-3 py-2 text-sm text-text" autocomplete="nickname">
+      </label>
+      <button class="btn btn-primary mt-3 w-full" id="shareBtn" data-i18n="friends.share"></button>
+      <input id="shareLink" class="mt-2 w-full rounded-lg border border-line bg-raised px-3 py-2 text-xs text-soft" readonly hidden data-i18n-label="friends.link">
+    </div>
+  </dialog>
+
+  <dialog id="infos" class="sheet" aria-labelledby="infosTitle">
+    <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
+      <h2 id="infosTitle" class="text-lg font-semibold" data-i18n="infos.title"></h2>
+      <button class="lang-btn text-base" data-close data-i18n-label="close">✕</button>
+    </div>
+    <div class="space-y-5 overflow-y-auto px-5 py-4 text-sm leading-relaxed text-soft">
+      <section>
+        <h3 class="mb-1 font-semibold text-text" data-i18n="infos.how"></h3>
+        <p data-i18n="infos.howText"></p>
+        <p class="mt-2" data-i18n="infos.storage"></p>
+      </section>
+      <section>
+        <h3 class="mb-1 font-semibold text-text" data-i18n="infos.credits"></h3>
+        <ul class="space-y-1">
+          <li><a class="link" href="https://cds.climate.copernicus.eu/">ERA5</a>, Copernicus Climate Change Service (ECMWF), via <a class="link" href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0) — <span data-i18n="infos.creditWind"></span></li>
+          <li><a class="link" href="https://www.naturalearthdata.com/">Natural Earth</a> — <span data-i18n="infos.creditLand"></span></li>
+          <li><a class="link" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a class="link" href="https://openfreemap.org/">OpenFreeMap</a> · <a class="link" href="https://openmaptiles.org/">© OpenMapTiles</a> — <span data-i18n="infos.creditBasemap"></span></li>
+          <li><a class="link" href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3) · <span data-i18n="infos.creditFont"></span> <a class="link" href="https://github.com/sharanda/manrope">Manrope</a> (SIL OFL 1.1)</li>
+        </ul>
+        <p class="mt-3"><span data-i18n="infos.code"></span> <a class="link" href="https://github.com/bricadabra/osailor">github.com/bricadabra/osailor</a> (MIT) · <a class="link" href="https://github.com/bricadabra">Bricadabra</a></p>
+      </section>
+      <button class="btn w-full" id="restartBtn" data-i18n="infos.restart"></button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="pointer-events-none fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-md bg-primary px-4 py-2 text-sm font-semibold whitespace-nowrap text-on-primary opacity-0 transition-opacity" role="status"></div>
+
+  <noscript>
+    <p class="p-4">osailor est un jeu de course au large en temps réel. Chaque course rejoue la météo
+    réelle d'une date passée, la même pour tous : Saint-Malo → Pointe-à-Pitre, La Trinité → Gijón,
+    Le Havre → Salvador de Bahia. Cette page a besoin de JavaScript.
+    Code source : <a href="https://github.com/bricadabra/osailor">github.com/bricadabra/osailor</a>.</p>
+  </noscript>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

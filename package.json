@@ -1,0 +1,43 @@
+{
+  "name": "osailor",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "pnpm@10.33.0",
+  "description": "Offshore record sailing on frozen historical weather, in real time, in the browser",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bricadabra/osailor.git"
+  },
+  "keywords": [
+    "sailing",
+    "offshore",
+    "routing",
+    "polar",
+    "era5",
+    "maplibre",
+    "pwa"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/unit.mjs",
+    "test:smoke": "node tests/smoke.mjs"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.0",
+    "maplibre-gl": "^5.24.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "puppeteer-core": "^24.43.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^7.3.8"
+  }
+}
