@@ -42,6 +42,9 @@
 
 @layer base {
   html { color-scheme: dark; -webkit-tap-highlight-color: transparent; }
+  /* A full-screen app: the chart pans and zooms, never the page (no rubber
+     band, no pinch or double-tap zoom of the page; lists still scroll). */
+  html, body { overflow: hidden; overscroll-behavior: none; touch-action: pan-x pan-y; }
   body {
     font-family: var(--font-sans);
     background: var(--color-shell);
@@ -137,6 +140,44 @@
     color: var(--color-text);
   }
 
+  /* The console: on a phone the figures 2 × 2 and a small compass beside
+     them, a glance; open (.dock-open) or from md, the figures in a row over a
+     large compass, to steer. */
+  .console { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.75rem; }
+  .console #stats { grid-template-columns: repeat(2, 1fr); }
+  .console .compass { width: 6.5rem; height: 6.5rem; }
+  .console .c-hint, .console .c-cardinal { display: none; }
+  .dock-reduce { display: none; }
+  .dock-open .console {
+    display: flex; flex-direction: column; align-items: center; gap: 0.25rem;
+  }
+  .dock-open .console #stats { width: 100%; grid-template-columns: repeat(4, 1fr); }
+  .dock-open .console .compass { width: min(60vw, 14rem); height: min(60vw, 14rem); max-height: 32dvh; margin-block: 0.25rem; }
+  .dock-open .console .c-hint, .dock-open .console .c-cardinal { display: revert; }
+  .dock-open .dock-reduce { display: block; font-size: 0.8125rem; font-weight: 600; }
+  @media (min-width: 48rem) {
+    .console { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+    .console #stats { width: 100%; grid-template-columns: repeat(4, 1fr); }
+    .console .compass { width: 14rem; height: 14rem; max-height: 32dvh; margin-block: 0.25rem; }
+    .console .c-hint, .console .c-cardinal { display: revert; }
+    .dock-open .dock-reduce { display: none; }
+  }
+
+  /* Line icons (src/icons.js, inline in index.html). */
+  .ico { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
+  .icon-btn { padding: 0.35rem; font-size: 1.05rem; line-height: 1; }
+
+  /* The tab that folds the console on a phone; folded (.dock-min), the
+     figures alone, in a row. */
+  .dock-toggle {
+    position: absolute; top: -1.6rem; left: 50%; transform: translateX(-50%);
+    width: 3.5rem; height: 1.6rem; display: grid; place-items: center;
+    border: 1px solid var(--color-line); border-bottom: 0; border-radius: 0.6rem 0.6rem 0 0;
+    background: var(--color-panel); color: var(--color-soft);
+  }
+  .dock-min .dock-toggle .ico { transform: rotate(180deg); }
+  @media (min-width: 48rem) { .dock-toggle { display: none; } }
+
   /* The compass (src/compass.js). */
   .compass { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
   .compass:active { cursor: grabbing; }
@@ -221,3 +262,11 @@
 
 /* MapLibre's attribution, on the dark console's terms. */
 .maplibregl-ctrl-attrib { font-size: 10px; }
+
+/* Folded console, unlayered: it must beat the utilities (#tools is a grid). */
+@media (max-width: 47.99rem) {
+  .dock-min .console { display: block; }
+  .dock-min .console #stats { grid-template-columns: repeat(4, 1fr); }
+  .dock-min .stat dd { font-size: 1rem; }
+  .dock-min .console .compass, .dock-min #tools, .dock-min #preview, .dock-min .dock-reduce { display: none; }
+}

@@ -9,7 +9,7 @@
  */
 
 import "./app.css";
-import { fetchJson, fetchBytes } from "./src/data.js";
+import { fetchJson, fetchBytes, cdnUrl } from "./src/data.js";
 import { createWind } from "./src/wind.js";
 import { createLand } from "./src/land.js";
 import { createZones } from "./src/zones.js";
@@ -24,6 +24,7 @@ import { loadProgress, reached, award, tokens, isOpen, openGear, finishesToGo } 
 import { createRoutePoints } from "./src/routepoints.js";
 import { createMap } from "./src/map.js";
 import { createCompass } from "./src/compass.js";
+import { LOCK } from "./src/icons.js";
 import { renderOverview } from "./src/overview.js";
 import { gradient } from "./src/windscale.js";
 import { t, setLang, getLang, applyStatic, num, utc, duration } from "./src/i18n.js";
@@ -117,6 +118,22 @@ async function load(entry) {
   wind = createWind(race.wind);
   waves = race.waves ? createWind(race.waves) : null;
   zoneAt = createZones(race.zones);
+}
+
+/** Offline: once the service worker (public/sw.js) controls the page, what
+ * the page loaded before it took over and every file of `paths` go through
+ * it, into its cache — the whole race, not only the days in sight. One at a
+ * time, behind what the game itself fetches. */
+function keepOffline(paths = []) {
+  const sw = navigator.serviceWorker;
+  if (!import.meta.env.PROD || !sw) return;
+  const pull = async () => {
+    const loaded = performance.getEntriesByType("resource").map((e) => e.name);
+    const urls = [location.pathname, ...loaded, ...paths.map(cdnUrl)].map((u) => new URL(u, location.href).href);
+    for (const u of new Set(urls)) if (u.startsWith(location.origin)) await fetch(u).catch(() => {});
+  };
+  if (sw.controller) pull();
+  else sw.addEventListener("controllerchange", pull, { once: true });
 }
 
 // --- the boat ----------------------------------------------------------------
@@ -522,7 +539,18 @@ function onTarget(hdg) {
   onTarget.raf = requestAnimationFrame(() => draw(replay({ t: now(), hdg })));
 }
 
+/** The large compass on a phone (app.css .dock-open); from md it always is. */
+const wide = () => matchMedia("(min-width: 48rem)").matches;
+const setDockOpen = (open) => $("dock").classList.toggle("dock-open", open);
+/** Folded to its figures on a phone (app.css .dock-min). */
+function setDockMin(min) {
+  if (min) setDockOpen(false);
+  $("dock").classList.toggle("dock-min", min);
+  $("dockToggle").setAttribute("aria-expanded", String(!min));
+}
+
 function endPending() {
+  setDockOpen(false);
   pendingHdg = null;
   compass.clear();
   $("pending").hidden = true;
@@ -613,7 +641,7 @@ function showStart() {
   // A locked race can be watched (friends, the course), not sailed.
   const toGo = finishesToGo(loadProgress(), race);
   $("startBtn").disabled = toGo > 0;
-  $("startBtn").textContent = toGo ? `🔒 ${t("home.locked", { n: toGo })}` : t("start.go");
+  $("startBtn").innerHTML = toGo ? `${LOCK} ${t("home.locked", { n: toGo })}` : t("start.go");
   cmap.placeBoat({ lon: race.start.lon, lat: race.start.lat, hdg: initialHdg() });
 }
 
@@ -711,7 +739,8 @@ async function main() {
     const entry = catalog.races.find((r) => r.id === id);
     if (!entry) {
       if (received) toast(received);
-      return await home();
+      await home();
+      return keepOffline();
     }
     await load(entry);
   } catch (err) {
@@ -730,6 +759,7 @@ async function main() {
     onCommit: commitNow,
     onCancel: endPending,
     onTap: () => {
+      if (!wide() && !$("dock").classList.contains("dock-open")) return setDockOpen(true);
       renderOverview($("overviewBody"), { boat, race, state: cur, now: now() });
       $("overview").showModal();
     },
@@ -738,6 +768,10 @@ async function main() {
 
   $("pGo").addEventListener("click", () => pendingHdg != null && commitNow(pendingHdg));
   $("pCancel").addEventListener("click", endPending);
+  $("dockToggle").addEventListener("click", () => setDockMin(!$("dock").classList.contains("dock-min")));
+  // Folded, a tap on the figures unfolds it too.
+  $("stats").addEventListener("click", () => $("dock").classList.contains("dock-min") && setDockMin(false));
+  $("reduceBtn").addEventListener("click", () => (pendingHdg == null ? setDockOpen(false) : endPending()));
   $("programAdd").addEventListener("click", () => {
     $("program").close();
     addPoint();
@@ -793,12 +827,13 @@ async function main() {
   const friendsTick = () => ensureWind().then(showFriends, () => {});
   friendsTick();
   setInterval(friendsTick, FRIENDS_MS);
-  if (attempt) begin();
+  if (attempt) await begin();
   else {
     await ensureWind().catch(() => {});
     showStart();
     drawField(wind.from);
   }
+  keepOffline([...race.wind.files, ...(race.waves?.files ?? [])]);
 }
 
 main();

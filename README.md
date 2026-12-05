@@ -34,7 +34,10 @@ pnpm build
 
 `pnpm dev` reads the data from `.cdn-local` when present (a link to
 `osailor-data/cdn`); a build reads [osailor-cdn](https://github.com/bricadabra/osailor-cdn).
-Push to `main` deploys to GitHub Pages. Installable (PWA).
+Push to `main` deploys to GitHub Pages. Installable (PWA) and playable
+offline: once a race is opened, the service worker keeps the application and
+every day of its weather (~2 MB), and answers from its cache when the
+network is down or slow. The chart needs nothing from elsewhere.
 
 ## Code
 
@@ -48,5 +51,5 @@ Push to `main` deploys to GitHub Pages. Installable (PWA).
 | `tools/reference.mjs` | reference times of a race (isochrone router) |
 
 Data: ERA5 and ERA5-Ocean reanalyses (Copernicus Climate Change Service,
-ECMWF) via Open-Meteo (CC BY 4.0); land: Natural Earth; basemap:
-OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors. MIT licence.
+ECMWF) via Open-Meteo (CC BY 4.0); land: Natural Earth; map labels: Noto
+Sans (SIL OFL 1.1). MIT licence.

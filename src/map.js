@@ -62,7 +62,7 @@ export function createMap(container, race, land) {
   const [w, s, e, n] = race.bbox;
   const map = new maplibregl.Map({
     container,
-    style: basemapStyle(),
+    style: basemapStyle(race.bbox),
     bounds: [
       [Math.min(race.start.lon, race.finish.lon) - 3, Math.min(race.start.lat, race.finish.lat) - 3],
       [Math.max(race.start.lon, race.finish.lon) + 3, Math.max(race.start.lat, race.finish.lat) + 3],
@@ -119,9 +119,9 @@ export function createMap(container, race, land) {
       });
       // Under the race's land, drawn again on top in the land's colour: the
       // wind shows over the sea only, along the coast the boat meets.
-      map.addLayer({ id: "field", type: "raster", source: "field", paint: { "raster-opacity": 0.75, "raster-fade-duration": 0 } }, "boundary");
+      map.addLayer({ id: "field", type: "raster", source: "field", paint: { "raster-opacity": 0.75, "raster-fade-duration": 0 } });
       map.addSource("land", { type: "geojson", data: land.shape });
-      map.addLayer({ id: "land-shape", type: "fill", source: "land", paint: { "fill-color": LAND_COLOR } }, "boundary");
+      map.addLayer({ id: "land-shape", type: "fill", source: "land", paint: { "fill-color": LAND_COLOR } });
       map.addSource("arrows", { type: "geojson", data: empty });
       map.addLayer({
         id: "arrows",

@@ -61,26 +61,28 @@
          which beats any utility class. -->
     <div class="absolute inset-0"><div id="map" class="h-full w-full" role="region" data-i18n-label="map.label"></div></div>
 
-    <header class="absolute inset-x-0 top-0 z-30 flex items-center gap-2 border-b border-line bg-panel/95 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2.5 backdrop-blur">
+    <!-- One short line on a phone: the chart is the game. -->
+    <header class="absolute inset-x-0 top-0 z-30 flex items-center gap-2 border-b border-line bg-panel/95 px-3 pt-[max(0.4rem,env(safe-area-inset-top))] pb-1.5 backdrop-blur md:pt-[max(0.6rem,env(safe-area-inset-top))] md:pb-2.5">
       <a href="https://github.com/bricadabra" class="shrink-0" data-i18n-title="link.org">
-        <img src="bricadabra.svg" alt="Bricadabra" width="24" height="24" class="size-6">
+        <img src="bricadabra.svg" alt="Bricadabra" width="24" height="24" class="size-5 md:size-6">
       </a>
-      <h1 class="text-xl leading-none font-medium tracking-tight"><a href="#" class="no-underline" data-i18n-title="home.link">osailor</a></h1>
+      <h1 class="text-base leading-none font-medium tracking-tight md:text-xl"><a href="#" class="no-underline" data-i18n-title="home.link">osailor</a></h1>
 
       <div id="clock" class="ml-auto text-right leading-tight" hidden>
-        <p class="text-sm font-bold tnum" id="elapsed"></p>
-        <p class="text-xs text-soft tnum" id="toGo"></p>
+        <p class="text-xs font-bold tnum md:text-sm" id="elapsed"></p>
+        <p class="text-xs whitespace-nowrap text-soft tnum" id="toGo"></p>
       </div>
-      <div id="headTools" class="ml-auto flex items-center gap-1 text-xs font-semibold">
-        <button class="lang-btn" id="friendsBtn" aria-haspopup="dialog" data-i18n="friends.open" hidden></button>
+      <!-- Icons, named for screen readers and on hover. -->
+      <div id="headTools" class="ml-auto flex items-center gap-0.5 text-xs font-semibold">
+        <button class="lang-btn icon-btn" id="friendsBtn" aria-haspopup="dialog" data-i18n-label="friends.open" data-i18n-title="friends.open" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5.5" r="2.3"/><path d="M1.8 13.5c0-2.4 1.9-4.2 4.2-4.2s4.2 1.8 4.2 4.2"/><circle cx="11.6" cy="6.2" r="1.8"/><path d="M11.4 9.6c1.6 0 2.8 1.6 2.8 3.4"/></svg></button>
         <button class="lang-btn" id="langBtn" data-i18n="lang.other" data-i18n-label="lang.switch"></button>
-        <button class="lang-btn" id="infosBtn" aria-haspopup="dialog" data-i18n="infos.open"></button>
+        <button class="lang-btn icon-btn" id="infosBtn" aria-haspopup="dialog" data-i18n-label="infos.open" data-i18n-title="infos.open"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.3v4M8 4.9v.1"/></svg></button>
       </div>
     </header>
 
     <!-- Wind legend, always there: the field is always on the chart. -->
-    <div id="legend" class="absolute top-[calc(max(0.6rem,env(safe-area-inset-top))+3.4rem)] right-3 z-20 w-36 rounded-md bg-panel/90 px-2 py-1.5 text-[10px] text-soft">
-      <div id="fieldTabs" class="mb-1.5 grid grid-cols-2 gap-1" role="group" data-i18n-label="weather.field" hidden>
+    <div id="legend" class="absolute top-[calc(max(0.4rem,env(safe-area-inset-top))+2.6rem)] right-2 z-20 w-32 rounded-md bg-panel/90 px-2 py-1 text-[10px] text-soft md:top-[calc(max(0.6rem,env(safe-area-inset-top))+3.4rem)] md:right-3 md:w-36 md:py-1.5">
+      <div id="fieldTabs" class="mb-1 grid grid-cols-2 gap-1" role="group" data-i18n-label="weather.field" hidden>
         <button class="field-tab" id="fieldWind" aria-pressed="true" data-i18n="weather.wind"></button>
         <button class="field-tab" id="fieldWaves" aria-pressed="false" data-i18n="weather.waves"></button>
       </div>
@@ -89,11 +91,13 @@
       <div id="legendTicks" class="mt-0.5 flex justify-between tnum"><span>0</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span></div>
     </div>
 
-    <p id="status" class="banner absolute top-[calc(max(0.6rem,env(safe-area-inset-top))+3.4rem)] left-3 z-20 max-w-[55%]" role="status" hidden></p>
+    <p id="status" class="banner absolute top-[calc(max(0.4rem,env(safe-area-inset-top))+2.6rem)] left-2 md:top-[calc(max(0.6rem,env(safe-area-inset-top))+3.4rem)] md:left-3 z-20 max-w-[55%]" role="status" hidden></p>
 
     <!-- The console. On a phone a dock across the bottom, within reach of the
          thumb; from md a card in the corner. -->
-    <section id="dock" class="absolute inset-x-0 bottom-0 z-30 border-t border-line bg-panel px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:inset-x-auto md:bottom-4 md:left-4 md:w-[23rem] md:rounded-xl md:border" hidden>
+    <section id="dock" class="absolute inset-x-0 bottom-0 z-30 border-t border-line bg-panel px-3 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] md:inset-x-auto md:bottom-4 md:left-4 md:w-[23rem] md:rounded-xl md:border" hidden>
+      <!-- On a phone the console folds down to its figures (.dock-min). -->
+      <button class="dock-toggle" id="dockToggle" aria-expanded="true" data-i18n-label="dock.toggle"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
 
       <div id="preview" class="mb-2 rounded-lg bg-raised px-3 py-2" hidden>
         <label for="previewRange" class="flex items-baseline justify-between gap-2 text-sm">
@@ -103,16 +107,19 @@
         <p id="previewLimit" class="text-xs text-faint"></p>
       </div>
 
-      <dl id="stats" class="grid grid-cols-4 gap-1 text-center">
-        <div class="stat"><dt data-i18n="stat.hdg"></dt><dd id="sHdg">–</dd></div>
-        <div class="stat"><dt data-i18n="stat.twa"></dt><dd id="sTwa">–</dd></div>
-        <div class="stat"><dt data-i18n="stat.bsp"></dt><dd id="sBsp">–</dd></div>
-        <div class="stat"><dt data-i18n="stat.tws"></dt><dd id="sTws">–</dd></div>
-      </dl>
-
-      <div class="my-1 flex justify-center">
-        <svg id="compass" class="compass size-[min(60vw,14rem)] max-h-[32dvh]" role="slider" tabindex="0"
+      <!-- On a phone the compass is small beside the figures, so the chart
+           keeps the screen; a tap on it opens it large to steer (.dock-open),
+           giving a heading or "reduce" closes it. From md always large. -->
+      <div class="console">
+        <dl id="stats" class="grid gap-1 text-center">
+          <div class="stat"><dt data-i18n="stat.hdg"></dt><dd id="sHdg">–</dd></div>
+          <div class="stat"><dt data-i18n="stat.twa"></dt><dd id="sTwa">–</dd></div>
+          <div class="stat"><dt data-i18n="stat.bsp"></dt><dd id="sBsp">–</dd></div>
+          <div class="stat"><dt data-i18n="stat.tws"></dt><dd id="sTws">–</dd></div>
+        </dl>
+        <svg id="compass" class="compass" role="slider" tabindex="0"
              aria-valuemin="0" aria-valuemax="359" data-i18n-label="compass.label"></svg>
+        <button class="lang-btn dock-reduce" id="reduceBtn"><span data-i18n="compass.reduce"></span> <svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
       </div>
 
       <!-- Shown while a new heading is chosen and not yet given. -->
@@ -141,23 +148,23 @@
     </section>
 
     <!-- Before the start. -->
-    <section id="startCard" class="absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-xl border border-line bg-panel p-5 shadow-2xl" aria-labelledby="raceName" hidden>
+    <section id="startCard" class="absolute inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-xl border border-line bg-panel p-4 shadow-2xl md:inset-x-3 md:p-5" aria-labelledby="raceName" hidden>
       <p class="text-xs font-semibold tracking-wide text-primary uppercase" data-i18n="start.kicker"></p>
-      <h2 id="raceName" class="mt-1 text-2xl font-semibold"></h2>
-      <ul class="mt-3 space-y-2 text-sm leading-relaxed text-soft">
+      <h2 id="raceName" class="mt-0.5 text-xl font-semibold md:text-2xl"></h2>
+      <ul class="mt-2 space-y-1 text-xs leading-relaxed text-soft md:mt-3 md:space-y-2 md:text-sm">
         <li id="startWindow"></li>
         <li data-i18n="start.realtime"></li>
         <li id="startPreview"></li>
       </ul>
-      <label id="boatChoice" class="mt-4 flex flex-col gap-1 text-sm font-semibold" hidden><span data-i18n="start.boat"></span>
+      <label id="boatChoice" class="mt-3 flex flex-col gap-1 text-sm font-semibold" hidden><span data-i18n="start.boat"></span>
         <select id="boatSel" class="rounded-lg border border-line bg-raised px-3 py-2 font-normal"></select>
       </label>
-      <p id="startGear" class="mt-2 text-sm text-soft"></p>
-      <button class="btn btn-primary mt-4 w-full" id="startBtn" data-i18n="start.go"></button>
+      <p id="startGear" class="mt-1 text-xs text-soft md:text-sm"></p>
+      <button class="btn btn-primary mt-3 w-full" id="startBtn" data-i18n="start.go"></button>
     </section>
 
     <!-- Home: the empty hash. A race is #<race id>. -->
-    <main id="home" class="absolute inset-0 z-20 overflow-y-auto bg-shell pt-[calc(max(0.6rem,env(safe-area-inset-top))+4.5rem)]" hidden></main>
+    <main id="home" class="absolute inset-0 z-20 overflow-y-auto overscroll-contain bg-shell pt-[calc(max(0.4rem,env(safe-area-inset-top))+3.5rem)] md:pt-[calc(max(0.6rem,env(safe-area-inset-top))+4.5rem)]" hidden></main>
 
     <p id="loading" class="absolute inset-x-0 bottom-8 z-30 text-center text-sm text-soft" data-i18n="loading" role="status"></p>
   </div>
@@ -226,8 +233,7 @@
         <ul class="space-y-1">
           <li><a class="link" href="https://cds.climate.copernicus.eu/">ERA5</a>, Copernicus Climate Change Service (ECMWF), via <a class="link" href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0) — <span data-i18n="infos.creditWind"></span></li>
           <li><a class="link" href="https://www.naturalearthdata.com/">Natural Earth</a> — <span data-i18n="infos.creditLand"></span></li>
-          <li><a class="link" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a class="link" href="https://openfreemap.org/">OpenFreeMap</a> · <a class="link" href="https://openmaptiles.org/">© OpenMapTiles</a> — <span data-i18n="infos.creditBasemap"></span></li>
-          <li><a class="link" href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3) · <span data-i18n="infos.creditFont"></span> <a class="link" href="https://github.com/sharanda/manrope">Manrope</a> (SIL OFL 1.1)</li>
+          <li><a class="link" href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3) · <span data-i18n="infos.creditFont"></span> <a class="link" href="https://github.com/sharanda/manrope">Manrope</a>, <a class="link" href="https://notofonts.github.io/">Noto Sans</a> (SIL OFL 1.1)</li>
         </ul>
         <p class="mt-3"><span data-i18n="infos.code"></span> <a class="link" href="https://github.com/bricadabra/osailor">github.com/bricadabra/osailor</a> (MIT) · <a class="link" href="https://github.com/bricadabra">Bricadabra</a></p>
       </section>
@@ -235,7 +241,7 @@
     </div>
   </dialog>
 
-  <div id="toast" class="pointer-events-none fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-md bg-primary px-4 py-2 text-sm font-semibold whitespace-nowrap text-on-primary opacity-0 transition-opacity" role="status"></div>
+  <div id="toast" class="pointer-events-none fixed top-16 left-1/2 z-50 w-max max-w-[90vw] -translate-x-1/2 rounded-md bg-primary px-4 py-2 text-center text-sm font-semibold text-on-primary opacity-0 transition-opacity" role="status"></div>
 
   <noscript>
     <p class="p-4">osailor est un jeu de course au large en temps réel. Chaque course rejoue la météo

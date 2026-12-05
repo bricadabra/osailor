@@ -19,6 +19,7 @@ import { distNm } from "./geo.js";
 import { polarFigure } from "./overview.js";
 import { blueprint } from "./blueprint.js";
 import { FLEET } from "./fleet.js";
+import { LOCK } from "./icons.js";
 import { t, num, duration, getLang } from "./i18n.js";
 
 export const WORKSHOP = "atelier";
@@ -63,7 +64,7 @@ function raceCard(race, boats, free) {
   const toGo = st ? 0 : finishesToGo(loadProgress(), race);
   return `<li class="rounded-xl border border-line bg-panel p-4">
     <div class="flex items-start justify-between gap-3">
-      <h3 class="text-lg font-semibold">${name(race)}</h3>${toGo ? muted(`🔒 ${t("home.locked", { n: toGo })}`) : ""}
+      <h3 class="text-lg font-semibold">${name(race)}</h3>${toGo ? muted(`${LOCK} ${t("home.locked", { n: toGo })}`) : ""}
     </div>
     <p class="mt-1 text-sm text-soft">${facts.map(esc).join(" · ")}</p>
     <dl class="mt-3 grid grid-cols-2 gap-2 text-sm">
@@ -99,6 +100,14 @@ function milestones(race, boats, free) {
     <thead><tr><td></td>${head}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 
+/** The races open (or already sailed) first, in catalog order, then the
+ * locked ones, the closest to open first. */
+function openFirst(list) {
+  const p = loadProgress();
+  const toGo = (r) => (loadAttempt(r.id) ? 0 : finishesToGo(p, r));
+  return [...list].sort((a, b) => toGo(a) - toGo(b));
+}
+
 const races = (catalog, boats, free) => `
   <section aria-labelledby="hist">
     <div class="mb-4 rounded-xl border border-line bg-panel/70 p-4 backdrop-blur-[2px]">
@@ -108,7 +117,7 @@ const races = (catalog, boats, free) => `
         <li>${t("home.how2", TOKENS)}</li>
       </ul>
     </div>
-    <ul class="space-y-3">${catalog.races.map((r) => raceCard(r, boats, free)).join("")}</ul>
+    <ul class="space-y-3">${openFirst(catalog.races).map((r) => raceCard(r, boats, free)).join("")}</ul>
   </section>
   <section class="mt-6 rounded-xl border border-dashed border-line-strong bg-panel/70 p-4" aria-labelledby="live">
     <div class="flex items-center justify-between gap-3">
@@ -198,7 +207,14 @@ function workshop(boats, free) {
     <p class="flex shrink-0 items-center gap-1.5 text-3xl font-bold text-primary tnum" aria-label="${priceText(left)}">${left}${TOKEN}</p>
     <p class="text-sm text-soft">${t("shop.tokensHelp", TOKENS)}</p>
   </div>
-  <ul class="grid gap-4 sm:grid-cols-2">${FLEET.map((spec) => boatCard(spec, boats[spec.id], ctx)).join("")}</ul>`;
+  <ul class="grid gap-4 sm:grid-cols-2">${fleetOrder(boats, ctx).map((spec) => boatCard(spec, boats[spec.id], ctx)).join("")}</ul>`;
+}
+
+/** The fleet, open boats first, then those to unlock, then those coming;
+ * fleet order within each. */
+function fleetOrder(boats, { progress, free }) {
+  const rank = (spec) => (!boats[spec.id] ? 2 : isOpen(progress, spec.id, free) ? 0 : 1);
+  return [...FLEET].sort((a, b) => rank(a) - rank(b));
 }
 
 // --- the page ------------------------------------------------------------------------

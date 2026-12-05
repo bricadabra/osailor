@@ -54,9 +54,10 @@ try {
   await page.waitForSelector("#home svg.bp");
   ok(`workshop: ${await page.$$eval("#home svg.bp", (s) => s.length)} plan(s), ${await page.$$eval("#home figure", (f) => f.length)} polar(s)`);
   await shot("0b-workshop");
-  await page.click('[data-unlock="tri50"]');
-  await page.waitForFunction(() => !document.querySelector('[data-unlock="tri50"]'));
-  await page.click('[data-unlock="tri50/foils"], [data-unlock="monohull60/foils"]');
+  // Only the 40-foot monohull is open from the start: the 60-foot is won.
+  await page.click('[data-unlock="monohull60"]');
+  await page.waitForFunction(() => !document.querySelector('[data-unlock="monohull60"]'));
+  await page.click('[data-unlock="monohull60/foils"]');
   const left = await page.evaluate(() => JSON.parse(localStorage.getItem("osailor.progress")).unlocked);
   left.length === 2 ? ok(`unlocked: ${left.join(", ")}`) : fail(`unlocked: ${left}`);
   if (SHOTS) for (const [i, card] of (await page.$$("#home li:has(svg.bp)")).entries()) await card.screenshot({ path: `${SHOTS}/0c-boat-${i}.png` });
@@ -69,8 +70,10 @@ try {
   ok("start card");
   await shot("1-start");
 
-  await page.select("#boatSel", "tri50");
-  await page.waitForFunction(() => document.querySelector("#boatSel").value === "tri50");
+  const choice = await page.$$eval("#boatSel option", (o) => o.map((x) => x.value).join(","));
+  choice === "monohull40,monohull60" ? ok(`boats open: ${choice}`) : fail(`boats open: ${choice}`);
+  await page.select("#boatSel", "monohull40");
+  await page.waitForFunction(() => document.querySelector("#boatSel").value === "monohull40");
   await page.select("#boatSel", "monohull60");
   await page.waitForFunction(() => document.querySelector("#startGear").textContent.includes("Foils"));
   ok(`boat choice: ${await page.$eval("#startGear", (e) => e.textContent)}`);
@@ -81,8 +84,25 @@ try {
   ok(`sailing: hdg ${await page.$eval("#sHdg", (e) => e.textContent)}, bsp ${await page.$eval("#sBsp", (e) => e.textContent)}`);
   await shot("2-sailing");
 
-  // Drag on the compass from north to east.
+  // The console folds down to its figures, and back.
+  const full = await page.$eval("#dock", (e) => e.offsetHeight);
+  await page.click("#dockToggle");
+  await page.waitForSelector("#dock.dock-min");
+  const folded = await page.$eval("#dock", (e) => e.offsetHeight);
+  folded < full / 2 ? ok(`console folded: ${full} → ${folded} px`) : fail(`console folded: ${full} → ${folded} px`);
+  await shot("2a-folded");
+  await page.click("#stats");
+  await page.waitForSelector("#dock:not(.dock-min)");
+
+  // On a phone the compass is small: a tap opens it large to steer.
+  const small = await (await page.$("#compass")).boundingBox();
+  await page.mouse.click(small.x + small.width / 2, small.y + small.height / 2);
+  await page.waitForSelector("#dock.dock-open");
   const box = await (await page.$("#compass")).boundingBox();
+  box.width > small.width * 1.5 ? ok(`compass opened: ${Math.round(small.width)} → ${Math.round(box.width)} px`) : fail("compass not opened");
+  await shot("2b-open");
+
+  // Drag on the compass from north to east.
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
   await page.mouse.move(cx, cy - box.height * 0.4);
@@ -96,8 +116,10 @@ try {
   ok(`pending: ${await page.$eval("#pendingInfo", (e) => e.textContent)}`);
   await shot("3-pending");
 
-  // The heading is not changed: cancel, then schedule by points.
+  // The heading is not changed: cancel (the compass small again), then
+  // schedule by points.
   await page.click("#pCancel");
+  await page.waitForSelector("#dock:not(.dock-open)");
 
   // A point added from the schedule, moved by keys (time), then dragged off
   // the route: the leg before it — the heading now — aims at it.
@@ -137,12 +159,17 @@ try {
   await page.waitForSelector("#programBar[hidden]");
   ok("dropped: 0/3");
 
-  // Tap: the overview.
-  await page.mouse.click(cx, cy);
+  // Tap the open compass: the overview.
+  await page.mouse.click(small.x + small.width / 2, small.y + small.height / 2);
+  await page.waitForSelector("#dock.dock-open");
+  const open = await (await page.$("#compass")).boundingBox();
+  await page.mouse.click(open.x + open.width / 2, open.y + open.height / 2);
   await page.waitForSelector("#overview[open] svg");
   ok("overview with polar");
   await shot("4-overview");
   await page.click("#overview [data-close]");
+  await page.click("#reduceBtn");
+  await page.waitForSelector("#dock:not(.dock-open)");
 
   await page.click("#sailBtn");
   await page.waitForSelector("#sails[open]");
